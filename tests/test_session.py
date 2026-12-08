@@ -1792,33 +1792,30 @@ def test_legacy_dial_preference_reads_as_checks_only(home, root):
     assert snapshot(home) == before
 
 
-def test_legacy_import_saves_once_and_leaves_memory_untouched(home, root):
+def test_first_write_saves_the_legacy_value_once_and_leaves_memory_untouched(home, root):
     cdir = course(home, mastery=TWO_LEFT, save={"next_topic": "Sorting"})
     (cdir / ".state" / "logs" / "2026-10-01-0900.md").write_text("started: 2026-10-01T09:00:00+03:00\n",
                                                                   encoding="utf-8")
     _legacy_profile(root, "fewer questions (2026-10-01)")
     memory = {p: p.read_bytes() for p in [root / ".state" / "profile.md", cdir / ".state" / "mastery.md",
                                           cdir / ".state" / "save.md", cdir / ".state" / "logs" / "2026-10-01-0900.md"]}
-    out = ok(home, "pref-event", {"event": "legacy-import"})
+    out = ok(home, "pref-event", {"event": "whats-new-seen"})  # any first write saves the legacy value
     assert out["axes"] == LEGACY_AXES and out["saved"] is True and out["changed"] is True
-    assert out["line"] == "Your earlier \"fewer questions\" choice is now guiding-question frequency checks only."
     state = root / ".state" / "preferences.json"
     saved = state.read_bytes()
-    assert json.loads(saved) == {"version": 1, "axes": LEGACY_AXES}
+    assert json.loads(saved) == {"version": 1, "axes": LEGACY_AXES, "whats_new_seen": True}
     assert {p: p.read_bytes() for p in memory} == memory  # dial_preference and rung hints stay in place
-    again = ok(home, "pref-event", {"event": "legacy-import"})
+    again = ok(home, "pref-event", {"event": "whats-new-seen"})
     assert again["changed"] is False and again["axes"] == LEGACY_AXES
-    assert again["line"] == "Teaching settings already saved."
     assert state.read_bytes() == saved
     assert ok(home, "prefs", {})["saved"] is True
     assert list((root / ".state").glob(".preferences.json.*")) == []  # no temp file left behind
 
 
-def test_legacy_import_without_dial_preference_saves_defaults(home, root):
+def test_first_write_without_dial_preference_saves_defaults(home, root):
     _legacy_profile(root, "none")
-    out = ok(home, "pref-event", {"event": "legacy-import"})
+    out = ok(home, "pref-event", {"event": "whats-new-seen"})
     assert out["axes"] == DEFAULT_AXES and out["changed"] is True
-    assert out["line"] == "Teaching settings saved with the defaults."
 
 
 @pytest.mark.parametrize("axis,level,wording", [
@@ -1859,7 +1856,7 @@ def test_explicit_request_moves_any_distance_and_keeps_latest_wording(home, root
     ({"event": "explicit", "axis": "depth", "level": "why", "wording": "a\nb"}, "wording"),
     ({"event": "explicit", "axis": "depth", "level": "why", "wording": "w" * 201}, "wording"),
     ({"event": "explicit", "axis": "depth", "level": "why", "wording": "x", "course": "CS201"}, "course"),
-    ({"event": "legacy-import", "axis": "depth"}, "axis"),
+    ({"event": "legacy-import"}, "event must be"),
     ({"event": "sampler", "axis": "depth", "level": "try-first"}, "level for depth"),
     ({"event": "sampler", "axis": "pace", "level": "why"}, "axis must be"),
     ({"event": "sampler", "axis": "depth", "level": "why", "wording": "x"}, "wording"),
@@ -1903,7 +1900,7 @@ def test_symlinked_preference_state_is_refused(home, root, tmp_path):
     target.write_text(json.dumps({"version": 1, "axes": DEFAULT_AXES}), encoding="utf-8")
     (root / ".state" / "preferences.json").symlink_to(target)
     fails(home, "prefs", {}, "symlink")
-    fails(home, "pref-event", {"event": "legacy-import"}, "symlink")
+    fails(home, "pref-event", {"event": "whats-new-seen"}, "symlink")
 
 
 # --- knowledge gauge (issue #39) -----------------------------------------------------
@@ -2434,7 +2431,7 @@ def _saved_axis(root: Path, axis: str, entry: dict) -> None:
 def test_sampler_never_overwrites_a_value_that_is_not_default(home, root, setup):
     if setup == "legacy":
         _legacy_profile(root, "fewer questions (2026-10-01)")
-        ok(home, "pref-event", {"event": "legacy-import"})
+        ok(home, "pref-event", {"event": "whats-new-seen"})  # the first write saves the legacy value
     else:
         profile(root)
         if setup == "explicit":
