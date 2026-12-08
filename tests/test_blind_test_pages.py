@@ -1,6 +1,5 @@
 """The blind test page run (#102): every field pack's test page built and checked
 (tests/acceptance/blind_test_pages.py). No host builder or checker is called here."""
-import copy
 import json
 import os
 import subprocess

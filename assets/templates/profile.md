@@ -1,7 +1,6 @@
 <!-- Mimir profile. Always loaded. Cap: 50 lines (forecast record 1 line). -->
 # Profile
 
-level: <e.g. 2nd-year undergraduate>
 course_language: <language the courses and exams are in>
 teaching_language: <language the student prefers explanations in>
 motion: <none, gentle or full: how much visuals animate>

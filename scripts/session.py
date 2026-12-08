@@ -1146,8 +1146,7 @@ def _offer_next_course(root: Path, term: str) -> bool:
     return True
 
 
-def _cram(course_dir: Path, logs, first_contact: str | None, target: date,
-          previous: date | None, now: datetime) -> dict | None:
+def _cram(logs, first_contact: str | None, target: date, previous: date | None, now: datetime) -> dict | None:
     if first_contact is None:
         return None
     contact = plan.parse_moment(first_contact, "first_contact")
@@ -1592,7 +1591,7 @@ def cmd_debrief(data: dict) -> dict:
     course_dir = Path(st["course_dir"])
     target, previous = window
     logs = list(_logs(course_dir))
-    cram = _cram(course_dir, logs, st["first_contact"], target, previous, now)
+    cram = _cram(logs, st["first_contact"], target, previous, now)
     return {**out, "cram": cram, "disagreements": _disagreements(logs, previous, target),
             "offer_next_course": _offer_next_course(root, st["term"]),
             "line": cram["line"] if cram else _NO_CRAM_LINE}
