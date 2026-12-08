@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Mimir planning engine: delivery class, cram bill, first-contact summary, question-type triage.
+"""Mimir planning engine: delivery class, cram bill, question-type triage.
 
 Deterministic, standard library only, Python 3.11+. Run as::
 
-    python3 plan.py <class|debrief|summary|triage>  < input.json
+    python3 plan.py <class|debrief|triage>  < input.json
 
 Each subcommand reads ONE JSON object on stdin and prints ONE JSON object on
 stdout: structured data plus a ready-to-print ``line``. "Now" is an input
@@ -18,11 +18,9 @@ now            datetime with time, e.g. "2026-10-17T09:00:00+03:00".
                Required by ``class``; optional elsewhere; not read by ``triage``.
 exam           datetime, date-only, or null (date unknown). Optional, null if
                missing.
-sessions       list of {"start": datetime, "end": datetime} (debrief, summary;
+sessions       list of {"start": datetime, "end": datetime} (debrief;
                optional, missing or null means none).
-first_contact  datetime or date-only. Required by debrief and summary.
-course,
-exam_name      optional strings for the summary label ("CS201", "final").
+first_contact  datetime or date-only. Required by debrief.
 types          triage only, required (use [] for none): list of {"name": str,
                "marks": number >= 0 or null, "seen": int >= 0, "papers":
                int >= 0, "status": unseen|gap|shaky|mastered}. ``seen`` and
@@ -76,16 +74,6 @@ debrief -- cram bill: the hours actually studied, with no estimate of what
           session. First contact: 2 days before the exam."}
     No sessions: "Cram bill: no study sessions logged."; exam null drops the
     first-contact sentence.
-
-summary -- one shareable first-contact line.
-    in : {"course": "CS201", "exam_name": "final", "first_contact":
-          "2026-11-03", "exam": "2026-11-05", "sessions": [...]}
-    out: {"course": "CS201", "exam_name": "final", "days_before_exam": 2,
-          "studied_minutes": 390, "session_count": 3, "line": "CS201 final:
-          first contact 2 days before the exam, 6.5 h studied in 3
-          sessions."}
-    A missing or empty sessions list drops the hours clause; exam null gives
-    "<label>: exam date unknown."; no course or exam_name gives label "Exam".
 
 triage -- question-type triage: every type in one ranked table, none cut.
     in : {"basis": "papers", "class": "Urgent", "types": [
@@ -271,15 +259,6 @@ def parse_sessions(data: dict) -> list[tuple[datetime, datetime]]:
     return sessions
 
 
-def parse_label(data: dict, field: str) -> str:
-    value = data.get(field)
-    if value is None:
-        return ""
-    if not isinstance(value, str):
-        raise InputError(f"{field} must be a string")
-    return " ".join(value.split())
-
-
 class Clock:
     """Calendar math in one reference offset (now's, else the first datetime's)."""
 
@@ -455,26 +434,6 @@ def debrief(data: dict) -> dict:
     }
 
 
-def summary(data: dict) -> dict:
-    course, exam_name = parse_label(data, "course"), parse_label(data, "exam_name")
-    _, _, _, sessions, studied, days_before = _context(data)
-    label = " ".join(part for part in (course, exam_name) if part) or "Exam"
-    if days_before is None:
-        clause = "exam date unknown"
-    else:
-        clause = f"first contact {_first_contact_text(days_before)}"
-    if sessions:
-        clause += f", {fmt_duration(studied)} studied in {count(len(sessions), 'session')}"
-    return {
-        "course": course,
-        "exam_name": exam_name,
-        "days_before_exam": days_before,
-        "studied_minutes": num(studied),
-        "session_count": len(sessions),
-        "line": f"{label}: {clause}.",
-    }
-
-
 def _whole(value, field: str) -> int:
     if value is None:
         return 0
@@ -614,7 +573,6 @@ def triage(data: dict) -> dict:
 COMMANDS = {
     "class": (delivery_class, "delivery class (Standard/Urgent) with its reason"),
     "debrief": (debrief, "cram bill: actual hours studied and sessions"),
-    "summary": (summary, "one shareable first-contact summary line"),
     "triage": (triage, "triage: every question type ranked by marks x frequency, none cut"),
 }
 
@@ -628,11 +586,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="plan.py",
         description=("Mimir planning engine. Subcommands: class (delivery class), "
-                     "debrief (cram bill), summary (first-contact line), triage (question "
+                     "debrief (cram bill), triage (question "
                      "types ranked by marks x frequency). Reads one JSON "
                      "object on stdin and prints one JSON object on stdout."),
     )
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{class,debrief,summary,triage}")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{class,debrief,triage}")
     for name, (_, help_text) in COMMANDS.items():
         sub.add_parser(name, help=help_text)
     args = parser.parse_args(argv)
