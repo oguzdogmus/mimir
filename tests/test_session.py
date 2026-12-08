@@ -1645,6 +1645,7 @@ def test_record_override_legacy_and_recent(home, root):
     ({"item": ""}, "item"), ({"session": "\n"}, "session"),
     ({"override": 1}, "override"),
     ({"gate": {"decision": "show", "counts_for_mastery": True}}, "unknown field 'gate'"),
+    ({"explanation_only": True}, "unknown field 'explanation_only'"),
 ])
 def test_record_invalid(home, root, change, field):
     record_course(home)
@@ -1730,7 +1731,7 @@ def test_record_initialization_and_legacy_evidence(home, root):
     assert ok(home, "record", p)["recorded"]  # an override needs no ledger entry
     result = ok(home, "progress", dict(now=NOW, term=TERM, course="CS201 Theory"))
     assert "2026-10-01: ev" in result["topics"][0]["evidence"]
-    assert ok(home, "record", {**p, "session": "s2", "explanation_only": True})["recorded"]
+    assert ok(home, "record", {**p, "session": "s2"})["recorded"]
 
 
 def test_start_class_ignores_route_size_and_topic_times(home, root):

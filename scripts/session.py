@@ -366,15 +366,15 @@ record -- persist an eligible answer or a frustration override.
     question had in ``verify.py submit``), outcome (unassisted|assisted|partial|wrong),
     session (unique identity, the same as in ``verify.py submit``), date
     (YYYY-MM-DD), log (this session's log name from ``session.py now``; the
-    log must exist). Optional override and explanation_only booleans
-    distinguish control events from item attempts.
+    log must exist). The optional override boolean marks a frustration
+    override, a control event and not an item attempt.
     An answer is looked up in the session's check ledger (``verify.py``) by its
     item: only a question whose check settled ``correct`` earns mastery credit;
     any other (not in the ledger, waiting for its check, retry or dropped)
     returns "Attempt does not count: the item has no correct check." and
     records nothing. The label and the real-paper flag come from the ledger
     (a real question counts as a real past-paper solve). A frustration
-    override (with or without explanation_only) needs no ledger entry.
+    override needs no ledger entry.
     A partial answer (some required parts right, some wrong or missing) is
     never a solve: it moves unseen and mastered to shaky, leaves shaky and gap
     as they are, clears the topic's solves as a wrong answer does, adds to no
@@ -1918,7 +1918,7 @@ def cmd_record(data: dict) -> dict:
         return {"status": "unseen", "recorded": True, "duplicate": False,
                 "line": "Topic initialized."}
     check_keys(data, {"term", "course", "topic", "item", "outcome", "log",
-                       "session", "date", "override", "explanation_only"})
+                       "session", "date", "override"})
     term, course = parse_term(data), parse_segment(data, "course")
     for field in ("topic", "item", "session", "date"):
         value = data.get(field)
@@ -1931,9 +1931,8 @@ def cmd_record(data: dict) -> dict:
         raise InputError("date must be YYYY-MM-DD")
     if data.get("outcome") not in OUTCOMES:
         raise InputError(f"outcome must be {', '.join(OUTCOMES[:-1])} or {OUTCOMES[-1]}")
-    for field in ("override", "explanation_only"):
-        if type(data.get(field, False)) is not bool:
-            raise InputError(f"{field} must be boolean")
+    if type(data.get("override", False)) is not bool:
+        raise InputError("override must be boolean")
     _, log_path = _session_log(data)
     folder = workspace.course_folder(ingest._workspace_root(), term, course)
     if not (folder / "INDEX.md").is_file():
