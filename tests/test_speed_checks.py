@@ -16,7 +16,7 @@ def tool(name, tid="t", **inp):
 
 
 def submit(n=1):
-    """A ``verify.py submit`` call with ``n`` questions (the gate of the speed slice)."""
+    """A ``verify.py submit`` call with ``n`` questions (a question set of the speed slice)."""
     questions = [{"item": f"quiz:{i}", "topic": "CFG", "origin": "practice", "question": "q", "key": "k"}
                  for i in range(n)]
     return tool("Bash", command="python3 /p/scripts/verify.py submit <<'EOF'\n"
@@ -62,7 +62,7 @@ def test_a_set_start_with_its_first_question_before_the_checks_passes_and_quotes
     assert not any(found[c] for c in "JKLMN")
 
 
-def test_a_gate_or_dispatch_before_any_text_fails_k():
+def test_a_submit_or_dispatch_before_any_text_fails_k():
     assert set(failures([submit(), checker(run_in_background=False), settle(), text("Item 1: ...")])) == {"K"}
     assert set(failures([checker(run_in_background=False), text("Item 1: ...")])) == {"K"}
 
@@ -101,7 +101,7 @@ def test_cli_reads_a_run_folder_and_exits_1_on_a_failure(tmp_path, capsys):
 
 
 def test_a_batch_settled_without_a_checker_call_fails_n():
-    """#23: a host ran the gate, skipped the checker and typed correct verdicts."""
+    """#23: a host ran submit, skipped the checker and typed correct verdicts."""
     assert set(failures([text("Item 1"), submit(2), settle()])) == {"N"}
     assert set(failures([text("Item 1"), submit(1), checker("a"), settle(), submit(1), settle()])) == {"N"}
     assert set(failures([text("Item 1"), submit(1), settle(checker="self")])) == {"N"}
@@ -134,7 +134,7 @@ def test_antigravity_a_checker_defined_from_the_helper_and_invoked_before_settle
 
 
 def test_antigravity_settling_with_no_subagent_call_fails_n():
-    """#23 on Antigravity: gate 2 right after gate 1, with no tool calls in between."""
+    """#23 on Antigravity: settle right after submit, with no tool calls in between."""
     events = [INIT, *say(1, "Item 1"), *run_command(2, AGY_SUBMIT), *run_command(3, AGY_SETTLE), result()]
     assert set(agy_failures(events)) == {"N"}
 

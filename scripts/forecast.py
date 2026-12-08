@@ -77,7 +77,7 @@ write -- store one forecast block for an exam.
     ``date`` and ``exam`` are ``YYYY-MM-DD``; ``exam`` may not be before
     ``date``. ``exam_name``, ``topic`` and
     ``evidence`` are one line without control characters, at most
-    ENTRY_MAX_CHARS characters, without ``(source:``, ``(tentative)`` or
+    ``fingerprint.ENTRY_MAX_CHARS`` characters, without ``(source:``, ``(tentative)`` or
     ``(prior term)``. 1 to MAX_TOPICS topics, distinct ignoring case, in rank
     order. A pending block for the same exam is replaced (``replaced``
     true); a scored one exits 2. Scored means ``hit_rate: <h> of <m>``,
@@ -129,7 +129,6 @@ from workspace import InputError, check_keys, short, parse_segment, parse_term
 
 MAX_TOPICS = 10
 TOP_N = 5
-ENTRY_MAX_CHARS = fingerprint.ENTRY_MAX_CHARS
 LABEL = "[forecast, not a guarantee]"
 
 _HEADING = re.compile(r"##\s+([0-9]{4}-[0-9]{2}-[0-9]{2})\s+(.+)")
