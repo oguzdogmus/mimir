@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.6.0
+
+Mimir's pages and diagrams get one house style, Skald, and every course gets builder guidance for its own field. Before, Mimir filled three fixed templates (`sheet`, `steps` and `trace`). Now the visual builder writes each page and diagram itself, and `visual.py` checks it and delivers it. Specs: [#86](https://github.com/oguzdogmus/mimir/issues/86) and [#96](https://github.com/oguzdogmus/mimir/issues/96). The release also carries the fixes from a field test of 24 runs on 6 courses ([#107](https://github.com/oguzdogmus/mimir/issues/107)).
+
+### Major changes
+
+- **Skald house style.** Pages and diagrams share one look: a chalk board in dark theme and a whiteboard in light theme, with bundled fonts. The builder follows `reference/house-style.md`. The house style never changes notation, the parts of a figure that carry meaning in its field or for the professor.
+- **Free pages.** `visual.py page` takes a title and a body the builder wrote (HTML with inline SVG). The body passes an allowlist: no scripts, `on*` attributes, forms, iframes or external resources. The page's Content-Security-Policy allows only Mimir's own scripts.
+- **Step reveal.** Any element or SVG group marked `data-step` is revealed in order, with keyboard controls. Every step shows when the page is printed or JavaScript is off. A page with a `machine` gets the automata step-through.
+- **Motion level.** How much visuals animate: none, gentle or full, saved once in the profile. Setup asks for it, and a missing value means none.
+- **Label overlap check.** `visual.py` refuses an SVG whose label crosses a line or leaves the picture, and names the label and what it touched.
+- **Field packs.** Each course is linked to a field pack: the figure conventions of its field, with a public source for every rule. A helper researches the pack in the background when ingest first meets the field. Its searches carry only the field name and public topic names. The professor's materials win over the pack, and the pack wins over the core guide. No builder runs for a course without its pack.
+- **Figure checker and base figures.** A read-only helper checks a figure against the checklist of its field pack. A subject that recurs in a field, such as a heart or a truss, is drawn once, checked and saved as a base figure, and later visuals start from it.
+- **Partial answers.** A partly right answer is recorded as `partial`. It is never a solve: it moves an unseen or mastered topic to shaky and counts as a miss for the retry rule.
+- **Textbooks.** Ingest files a textbook into `notes/` and reads only its contents pages, at most 30, indexing each chapter as a topic with a page anchor.
+- **Reading checkpoints.** Filing writes a pending checkpoint for every file it moves. A rerun of ingest resumes files that were filed but never read, and the last line of ingest names the files still pending.
+- **Denied helpers.** A helper that the agent or the student denies is not a missing helper, so its instructions never run under another helper.
+- **Closing counts from the log.** The closing lines of a quiz and of a past-question drill report unassisted, assisted, partial, wrong and not reached, counted from the session log.
+
+### Script changes
+
+- `visual.py`: the kinds `sheet`, `steps` and `trace` and their templates are removed. The subcommands are `inputs`, `page`, `svg` and `open`. `visual.py` refuses a course with no linked field pack. Its code is split into `visual_check`, `visual_labels`, `visual_machine`, `visual_render` and `visual_open`.
+- New scripts: `fieldpack.py` (`save`, `list`, `link`, `match`, `report`), `figurecheck.py` (`brief`, `read`) and `basefigure.py` (`save`, `save-course`, `find`).
+- New helpers: `mimir:field-researcher`, `mimir:figure-checker` and `mimir:base-figure-builder`.
+- `session.py record` accepts the outcome `partial`. It no longer accepts `explanation_only`, which nothing had read since 0.5.0.
+- `session.py close` returns `results`, the counts of this session's result lines.
+- `session.py pref-event` no longer accepts the event `legacy-import`. An earlier "fewer questions" choice is still carried over by the first settings event.
+- `plan.py summary` is removed. No skill called it.
+- `workspace.py file` accepts the role `textbook` and writes the pending reading checkpoint. It still reads checkpoints in the older shapes.
+
+### For contributors
+
+- `python3 tests/check.py` runs the lint, the tests in parallel and the release build. CI runs the lint (ruff, pinned) beside the tests.
+- `CODING_STANDARDS.md` holds the rules a reviewer applies, and `docs/agents/` says how to run the plugin from a worktree.
+- The prototype folder `assets/prototype-skald/` is removed ([#116](https://github.com/oguzdogmus/mimir/pull/116)). The tag `skald-prototype` keeps it.
+
+### Validation
+
+- `python3 tests/check.py` passes: lint, 1,808 tests and the release build. CI runs the tests on Linux, macOS and Windows.
+- The house style was settled by eye on real course files ([#87](https://github.com/oguzdogmus/mimir/issues/87)), and the showcase pictures in the README were built through the shipped builder and shell ([`docs/showcase/`](docs/showcase/)).
+- A field test of 24 runs on 6 courses on 2026-11-26 found the problems that [#114](https://github.com/oguzdogmus/mimir/pull/114) fixes. The rerun that confirms those fixes with real models has not been run yet ([#113](https://github.com/oguzdogmus/mimir/issues/113)).
+- The by-eye release check in [`RELEASE.md`](RELEASE.md) has not been repeated since the Skald page replaced the old one, and the blind test pages of the field packs have not been rerun for this release ([#115](https://github.com/oguzdogmus/mimir/issues/115)).
+
+### Updating
+
+Update or reinstall Mimir through your agent's plugin manager. Saved progress carries over. Pages built by earlier versions stay as they are. A course ingested before 0.6.0 has no field pack yet: the first visual for it starts the field research, then builds. At your next study session Mimir asks once how much animation you want.
+
 ## 0.5.0
 
 Scripts now own the answer-key check. Before, `verify.py gate` was stateless and `session.py record` trusted a `gate` object the tutor typed, so no script noticed a skipped checker ([#23](https://github.com/oguzdogmus/mimir/issues/23)). Tracked in [#78](https://github.com/oguzdogmus/mimir/issues/78); design in [the design doc](docs/trust-every-session-design.md), sections 5 to 7.
