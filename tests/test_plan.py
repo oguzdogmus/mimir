@@ -214,55 +214,17 @@ def test_debrief_short_session_minutes():
     assert out["line"].endswith("First contact: on the day of the exam.")
 
 
-# --- Summary ---------------------------------------------------------------------
-
-def test_summary_line():
-    sessions = [
-        {"start": "2026-11-03T20:00:00+02:00", "end": "2026-11-03T23:00:00+02:00"},
-        {"start": "2026-11-04T10:00:00+02:00", "end": "2026-11-04T12:30:00+02:00"},
-        {"start": "2026-11-04T20:00:00+02:00", "end": "2026-11-04T21:00:00+02:00"},
-    ]
-    out = ok("summary", {"course": "CS201", "exam_name": "final", "first_contact": "2026-11-03",
-                         "exam": "2026-11-05", "sessions": sessions})
-    assert out["line"] == "CS201 final: first contact 2 days before the exam, 6.5 h studied in 3 sessions."
-
-
-@pytest.mark.parametrize("sessions", [[], None, "missing"])
-def test_summary_without_sessions_same_day(sessions):
-    payload = {"course": "CS201", "exam_name": "final", "first_contact": "2026-11-05T07:00:00+02:00",
-               "exam": "2026-11-05"}
-    if sessions != "missing":
-        payload["sessions"] = sessions
-    out = ok("summary", payload)
-    assert out["line"] == "CS201 final: first contact on the day of the exam."
-
-
-def test_summary_unknown_exam_no_labels():
-    out = ok("summary", {"course": None, "exam_name": "", "first_contact": "2026-11-03", "exam": None})
-    assert out["line"] == "Exam: exam date unknown."
-    assert out["days_before_exam"] is None
-    assert out["studied_minutes"] == 0 and out["session_count"] == 0
-
-
-def test_summary_label_whitespace_and_fields():
-    out = ok("summary", {"course": "  CS\n201 ", "exam_name": " final\t exam ",
-                         "first_contact": "2026-11-03", "exam": "2026-11-05", "sessions": [SESSION]})
-    assert out["course"] == "CS 201" and out["exam_name"] == "final exam"
-    assert out["line"] == "CS 201 final exam: first contact 2 days before the exam, 3.5 h studied in 1 session."
-    assert out["days_before_exam"] == 2
-    assert out["studied_minutes"] == 210
-    assert out["session_count"] == 1
-
+# --- First contact after the exam ---------------------------------------------------
 
 def test_first_contact_later_same_day_than_datetime_exam():
-    proc = run("summary", {"first_contact": "2026-11-05T10:00:00+02:00",
+    proc = run("debrief", {"first_contact": "2026-11-05T10:00:00+02:00",
                            "exam": "2026-11-05T09:00:00+02:00"})
     assert proc.returncode == 2 and proc.stdout == b""
     assert proc.stderr.decode().replace("\r\n", "\n") == "plan.py: first_contact is after the exam\n"
 
 
-def test_summary_first_contact_after_exam():
-    proc = run("summary", {"first_contact": "2026-11-06", "exam": "2026-11-05"})
+def test_first_contact_after_date_only_exam():
+    proc = run("debrief", {"first_contact": "2026-11-06", "exam": "2026-11-05"})
     assert proc.returncode == 2 and b"after the exam" in proc.stderr
 
 
@@ -285,8 +247,6 @@ def test_naive_datetimes_are_accepted_together():
 @pytest.mark.parametrize("cmd,payload", [
     ("class", {"now": NOW, "exam": "2026-11-05"}),
     ("debrief", {"first_contact": "2026-11-03", "exam": "2026-11-05", "sessions": [SESSION]}),
-    ("summary", {"course": "CS201", "first_contact": "2026-11-03", "exam": "2026-11-05",
-                 "sessions": [SESSION]}),
 ])
 def test_byte_identical_rerun(cmd, payload):
     first, second = run(cmd, payload), run(cmd, payload)
@@ -305,7 +265,7 @@ BASE = {"now": NOW, "exam": "2026-11-05"}
     ("class", b'{"now": "\xff"}', "not valid UTF-8"),
     ("class", {"exam": "2026-11-05"}, "now is required"),
     ("debrief", {"exam": "2026-11-05"}, "first_contact is required"),
-    ("summary", {"first_contact": None, "exam": "2026-11-05"}, "first_contact is required"),
+    ("debrief", {"first_contact": None, "exam": "2026-11-05"}, "first_contact is required"),
     ("debrief", {"now": None, "first_contact": "2026-11-01"}, "now must not be null"),
     ("class", {**BASE, "exam": "next friday"}, "exam must be YYYY-MM-DD or an ISO datetime"),
     ("class", {**BASE, "exam": "2026-02-30"}, "exam is not a valid date"),
@@ -315,7 +275,7 @@ BASE = {"now": NOW, "exam": "2026-11-05"}
     ("debrief", {"first_contact": "2026-11-01",
                  "sessions": [{"start": "2026-11-03", "end": "2026-11-03T23:30:00+02:00"}]},
      "sessions[0].start must include a time"),
-    ("summary", {"first_contact": "2026-11-01",
+    ("debrief", {"first_contact": "2026-11-01",
                  "sessions": [{"start": "2026-11-03T20:00:00+02:00", "end": "2026-11-04"}]},
      "sessions[0].end must include a time"),
     ("class", {**BASE, "now": "2026-10-17"}, "now must include a time"),
@@ -324,7 +284,7 @@ BASE = {"now": NOW, "exam": "2026-11-05"}
                  "sessions": [SESSION]}, "with and without a UTC offset"),
     ("debrief", {"first_contact": "2026-11-01",
                  "sessions": [{"start": SESSION["end"], "end": SESSION["start"]}]}, "ends before it starts"),
-    ("summary", {"first_contact": "2026-11-01", "sessions": [{"start": SESSION["start"]}]},
+    ("debrief", {"first_contact": "2026-11-01", "sessions": [{"start": SESSION["start"]}]},
      "sessions[0].end is required"),
     ("class", {**BASE, "exam": "2027-10-19T09:00:00+03:00"}, "more than 366 days away"),
     ("triage", b'{"now": "2026-10-17T09:00:00+03:00", "types": [{"name": "A", "marks": NaN}]}', "non-finite"),

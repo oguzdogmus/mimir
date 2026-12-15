@@ -1,6 +1,6 @@
 # Mimir: A head start, literally
 
-**Version 0.5.0** · early release, features and file layout may still change ([roadmap](#roadmap), [changelog](CHANGELOG.md))
+**Version 0.6.0** · early release, features and file layout may still change ([roadmap](#roadmap), [changelog](CHANGELOG.md))
 
 Mimir is an exam study plugin for AI coding agents: [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex) and [Antigravity](https://antigravity.google). It teaches you course material in your professor's style and remembers what you know across sessions.
 
@@ -177,14 +177,15 @@ If that app doesn't expand slash commands either, run `mimir-setup` and `mimir-i
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/roadmap/mimir-roadmap-readme-dark.png">
-  <img src="assets/roadmap/mimir-roadmap-readme.png" alt="Mimir roadmap: shipped student-led study in 0.4.0 and trust every session in 0.5.0, with independent answer checks on every agent and smoother installs; next clearer study pages, diagrams and question formatting; exploring textbook support, chapter connections, and safe migrations">
+  <img src="assets/roadmap/mimir-roadmap-readme.png" alt="Mimir roadmap: shipped trust every session in 0.5.0, with independent answer checks on every agent and smoother installs, and clearer learning in 0.6.0, with beautiful study pages, clearer diagrams and visuals that fit your field; next practice like the real exam, with mock papers in your professor's format, cleaner questions and answers, and more consistent sessions; exploring textbook support, chapter connections, and safe migrations">
 </picture>
 
 Priorities come from hands-on testing and may change. There are no promised dates. Until 1.0, expect changes to how sessions run and to the folder layout. What changed in each version is in the [changelog](CHANGELOG.md).
 
+- **In 0.6.0: clearer learning.** Pages and diagrams follow one house style, Skald ([#86](https://github.com/oguzdogmus/mimir/issues/86)), and every course gets figure conventions researched for its own field ([#96](https://github.com/oguzdogmus/mimir/issues/96)). The rerun that confirms the latest field-test fixes with real models is still open ([#113](https://github.com/oguzdogmus/mimir/issues/113)), and the by-eye release check has not been repeated since Skald ([`RELEASE.md`](RELEASE.md)).
 - **In 0.5.0: trust every session.** Answer keys are checked by an independent helper on Claude Code, Codex and Antigravity ([#23](https://github.com/oguzdogmus/mimir/issues/23), [#2](https://github.com/oguzdogmus/mimir/issues/2)), and installs are smoother ([#3](https://github.com/oguzdogmus/mimir/issues/3), [#4](https://github.com/oguzdogmus/mimir/issues/4)). Live runs covered Linux. macOS and Windows pass the script tests in CI, and macOS, Windows and WSL have not been checked by hand ([`RELEASE.md`](RELEASE.md)).
-- **Next: make learning feel clearer.** Better-looking pages and diagrams, cleaner question and answer formatting in chat (especially the Claude mobile and desktop apps).
-- **Exploring: bring the whole course.** Real textbook support (today ingest files a textbook, but sessions never read it), chapters linked to course topics, and safe migrations when the folder layout changes.
+- **Next: practice like the real exam.** Mock papers in your professor's format ([#85](https://github.com/oguzdogmus/mimir/issues/85)), cleaner question and answer formatting in chat, especially the Claude mobile and desktop apps ([#84](https://github.com/oguzdogmus/mimir/issues/84)), and sessions that follow the rules more consistently on every agent ([#71](https://github.com/oguzdogmus/mimir/issues/71)).
+- **Exploring: bring the whole course.** Lessons that open the textbook at the right chapter (today ingest indexes a textbook's chapters, but no lesson reads the book), chapters linked to the course topics they cover, and safe migrations when the folder layout changes.
 
 ## Development
 

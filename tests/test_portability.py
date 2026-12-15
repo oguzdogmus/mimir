@@ -202,7 +202,7 @@ def test_no_living_doc_names_the_removed_visual_kinds():
 # Living docs must not describe maintainer-added field notes (#103): a field's
 # conventions live in its field pack, researched per course. The glossary may
 # still list the old name on an _Avoid_ line. Historical records (CHANGELOG.md,
-# the rest of docs/, assets/prototype-skald/) keep their wording.
+# the rest of docs/) keep their wording.
 FIELD_NOTES = re.compile(r"field[- ]notes?\b|when a real case shows the need|added by the maintainer", re.I)
 
 

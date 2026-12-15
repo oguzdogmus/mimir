@@ -122,7 +122,7 @@ def profile_line(root: Path) -> str:
 # --- constants and confidence -------------------------------------------------------
 
 def test_constants_are_the_spec_values():
-    assert (forecast.MAX_TOPICS, forecast.TOP_N, forecast.ENTRY_MAX_CHARS) == (10, 5, 160)
+    assert (forecast.MAX_TOPICS, forecast.TOP_N) == (10, 5)
     assert forecast.LABEL == "[forecast, not a guarantee]"
 
 

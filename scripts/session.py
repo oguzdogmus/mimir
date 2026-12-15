@@ -366,15 +366,15 @@ record -- persist an eligible answer or a frustration override.
     question had in ``verify.py submit``), outcome (unassisted|assisted|partial|wrong),
     session (unique identity, the same as in ``verify.py submit``), date
     (YYYY-MM-DD), log (this session's log name from ``session.py now``; the
-    log must exist). Optional override and explanation_only booleans
-    distinguish control events from item attempts.
+    log must exist). The optional override boolean marks a frustration
+    override, a control event and not an item attempt.
     An answer is looked up in the session's check ledger (``verify.py``) by its
     item: only a question whose check settled ``correct`` earns mastery credit;
     any other (not in the ledger, waiting for its check, retry or dropped)
     returns "Attempt does not count: the item has no correct check." and
     records nothing. The label and the real-paper flag come from the ledger
     (a real question counts as a real past-paper solve). A frustration
-    override (with or without explanation_only) needs no ledger entry.
+    override needs no ledger entry.
     A partial answer (some required parts right, some wrong or missing) is
     never a solve: it moves unseen and mastered to shaky, leaves shaky and gap
     as they are, clears the topic's solves as a wrong answer does, adds to no
@@ -443,7 +443,7 @@ pref-event -- apply one teaching-settings event and save the state.
     in : {"event": "explicit", "axis": "frequency", "level": "checks only",
           "wording": "ask fewer questions"}
          or {"event": "sampler", "axis": "support", "level": "example-first"}
-         or {"event": "sampler-skip"} or {"event": "legacy-import"}
+         or {"event": "sampler-skip"}
          or {"event": "session", "session": "<S>"}
          or {"event": "trial-start", "session": "<S>", "axis": "depth"}
          or {"event": "positive" | "neutral" | "pushback" | "frustration",
@@ -461,11 +461,10 @@ pref-event -- apply one teaching-settings event and save the state.
     remaining says the tentative summary of all three levels.
     ``sampler-skip``: ends the sampler for good; completed choices stay and
     unanswered axes keep their defaults. Both sampler events exit 2 once
-    setup is done. ``legacy-import``: saves the state ``prefs``
-    shows (the legacy value included) when nothing is saved yet; otherwise
-    changes nothing. No skill sends it (any first write saves the legacy
-    value anyway); it is kept for migration tests and manual use. ``whats-new-seen``: sets the global seen marker, so
-    ``whats_new`` is null from then on; allowed before and after setup.
+    setup is done. The first event that writes the state also saves a
+    legacy value ``prefs`` shows. ``whats-new-seen``: sets the global seen
+    marker, so ``whats_new`` is null from then on; allowed before and after
+    setup.
     A state that would not change is not rewritten, so a
     rerun leaves the file byte-identical. An unknown event, axis, or a level
     from another axis exits 2 and writes nothing. An explicit request on the
@@ -1147,8 +1146,7 @@ def _offer_next_course(root: Path, term: str) -> bool:
     return True
 
 
-def _cram(course_dir: Path, logs, first_contact: str | None, target: date,
-          previous: date | None, now: datetime) -> dict | None:
+def _cram(logs, first_contact: str | None, target: date, previous: date | None, now: datetime) -> dict | None:
     if first_contact is None:
         return None
     contact = plan.parse_moment(first_contact, "first_contact")
@@ -1593,7 +1591,7 @@ def cmd_debrief(data: dict) -> dict:
     course_dir = Path(st["course_dir"])
     target, previous = window
     logs = list(_logs(course_dir))
-    cram = _cram(course_dir, logs, st["first_contact"], target, previous, now)
+    cram = _cram(logs, st["first_contact"], target, previous, now)
     return {**out, "cram": cram, "disagreements": _disagreements(logs, previous, target),
             "offer_next_course": _offer_next_course(root, st["term"]),
             "line": cram["line"] if cram else _NO_CRAM_LINE}
@@ -1918,7 +1916,7 @@ def cmd_record(data: dict) -> dict:
         return {"status": "unseen", "recorded": True, "duplicate": False,
                 "line": "Topic initialized."}
     check_keys(data, {"term", "course", "topic", "item", "outcome", "log",
-                       "session", "date", "override", "explanation_only"})
+                       "session", "date", "override"})
     term, course = parse_term(data), parse_segment(data, "course")
     for field in ("topic", "item", "session", "date"):
         value = data.get(field)
@@ -1931,9 +1929,8 @@ def cmd_record(data: dict) -> dict:
         raise InputError("date must be YYYY-MM-DD")
     if data.get("outcome") not in OUTCOMES:
         raise InputError(f"outcome must be {', '.join(OUTCOMES[:-1])} or {OUTCOMES[-1]}")
-    for field in ("override", "explanation_only"):
-        if type(data.get(field, False)) is not bool:
-            raise InputError(f"{field} must be boolean")
+    if type(data.get("override", False)) is not bool:
+        raise InputError("override must be boolean")
     _, log_path = _session_log(data)
     folder = workspace.course_folder(ingest._workspace_root(), term, course)
     if not (folder / "INDEX.md").is_file():
@@ -2034,7 +2031,7 @@ OPTIONAL_STATE = {"sampler_skipped": False, "whats_new_seen": False, "trial": No
                   "transitions": {}, "frustration": {"count": 0, "last": None, "offered": False}}
 NO_SESSION = ("this session gives no preference evidence and runs no probe: run the session event first "
               "(only when start gives preference_session true)")
-EVENT_FIELDS = {"legacy-import": set(), "sampler-skip": set(), "whats-new-seen": set(), "explicit": {"axis", "level", "wording"},
+EVENT_FIELDS = {"sampler-skip": set(), "whats-new-seen": set(), "explicit": {"axis", "level", "wording"},
                 "sampler": {"axis", "level"}, "session": {"session"}, "trial-start": {"session", "axis"},
                 "positive": {"session"}, "neutral": {"session"}, "pushback": {"session"},
                 "reopen": {"axis"}, "frustration": {"session"}}
@@ -2106,7 +2103,7 @@ def _valid_extras(state: dict) -> bool:
 
 def _prefs_state(root: Path) -> tuple[dict, bool]:
     """(state, saved): the saved preference state with every optional key filled in, else defaults
-    with any legacy ``dial_preference`` already imported (what the legacy-import event would save)."""
+    with any legacy ``dial_preference`` already imported (the first event that writes the state saves it)."""
     path = _prefs_path(root)
     if not path.exists():
         axes = _default_axes()
@@ -2366,16 +2363,7 @@ def _ev_explicit(state: dict, data: dict, **_) -> str:
     return f"Saved for every course: {AXIS_NAMES[axis]} is now {level}."
 
 
-def _ev_legacy_import(state: dict, data: dict, *, saved: bool, **_) -> str:
-    """Saves the state ``prefs`` shows (the legacy value included) when nothing is saved yet."""
-    if saved:
-        return "Teaching settings already saved."
-    if state["axes"]["frequency"]["provenance"] == "legacy":
-        return "Your earlier \"fewer questions\" choice is now guiding-question frequency checks only."
-    return "Teaching settings saved with the defaults."
-
-
-EVENT_HANDLERS = {"legacy-import": _ev_legacy_import, "sampler-skip": _ev_sampler_skip,
+EVENT_HANDLERS = {"sampler-skip": _ev_sampler_skip,
                   "whats-new-seen": _ev_whats_new_seen, "explicit": _ev_explicit, "sampler": _ev_sampler,
                   "session": _ev_session, "trial-start": _ev_trial_start, "positive": _ev_positive,
                   "neutral": _ev_neutral, "pushback": _ev_pushback, "reopen": _ev_reopen,
@@ -2395,7 +2383,7 @@ def cmd_pref_event(data: dict) -> dict:
         raise InputError("the sampler runs only during setup")
     state, saved = _prefs_state(root)
     before = json.dumps(state, sort_keys=True)
-    line = EVENT_HANDLERS[event](state, data, root=root, saved=saved)
+    line = EVENT_HANDLERS[event](state, data, root=root)
     changed = not saved or json.dumps(state, sort_keys=True) != before
     if changed:
         ingest._write_atomic(_prefs_path(root), json.dumps(_compact(state), indent=2) + "\n")
@@ -2407,7 +2395,7 @@ def cmd_pref_event(data: dict) -> dict:
 
 COMMANDS = {
     "prefs": (cmd_prefs, "the global teaching settings: level and provenance per axis"),
-    "pref-event": (cmd_pref_event, "apply one teaching-settings event (explicit request, setup sampler, legacy import, "
+    "pref-event": (cmd_pref_event, "apply one teaching-settings event (explicit request, setup sampler, "
                                    "probe trial, what's new seen)"),
     "record": (cmd_record, "record mastery evidence and frustration overrides"),
     "now": (cmd_now, "the local time: ISO timestamp, evidence date, log name, last_session stamp and term"),
